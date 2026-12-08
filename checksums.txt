@@ -1,0 +1,9 @@
+# SHA-256 of the latch CLI binaries this version of the action will install, in sha256sum
+# format. Filled from a release's SHA256SUMS by scripts/pin-action.sh; until a release is
+# pinned here, the action refuses to install anything.
+974ff087630e55dc79c224c6c82afe104af72b0f2a855c17f3fda27d91d9f8a7  latch_0.1.0_darwin_amd64
+6e9a4679ec86bb545ff6c94e58a2726e1dbbf09bdb66902cd07df0cecb8aae73  latch_0.1.0_darwin_arm64
+b59336d95711426a8ff306204f10b6a19c04d5ab6d53d1c8a9ddb1b3b10d1a01  latch_0.1.0_linux_amd64
+8b39963556011ca0ce4f9b090759b897ca5702ec498aeaa74a31f41a98997c76  latch_0.1.0_linux_arm64
+1ae1257e8933b77d34d0e06e4eca24bd66252ecef8abd9da321fa9cddea1953b  latch_0.1.0_windows_amd64.exe
+20c63800b95409e49572d24de50d3830c2a3f4603bdd664ecbb0d291882db57e  latch_0.1.0_windows_arm64.exe

@@ -1,0 +1,49 @@
+name: latch
+description: >-
+  Installs the latch CLI (checksum pinned in this action) and points it at latch-platform.
+  It touches no secrets and requests no token: `latch run -- <command>` does that per step.
+inputs:
+  org:
+    description: latch org slug. Always explicit; never derived from the repository.
+    required: true
+  env:
+    description: Environment for references without one (e.g. production). Without it, such references are refused.
+    required: false
+    default: ""
+  url:
+    description: latch-platform address.
+    required: false
+    default: https://latch.iamdx.com
+  version:
+    description: CLI version; must have checksums pinned in this action's checksums.txt.
+    required: false
+    default: 0.1.0
+  download-url:
+    description: Base URL of the release downloads (<base>/v<version>/latch_<version>_<os>_<arch>).
+    required: false
+    default: https://github.com/iamdxcom/latch-action/releases/download
+runs:
+  using: composite
+  steps:
+    - name: Install latch
+      shell: bash
+      env:
+        INPUT_ORG: ${{ inputs.org }}
+        INPUT_ENV: ${{ inputs.env }}
+        INPUT_URL: ${{ inputs.url }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_DOWNLOAD_URL: ${{ inputs.download-url }}
+      run: |
+        set -euo pipefail
+        slug='^[a-z0-9][a-z0-9._-]{0,62}$'
+        [[ $INPUT_ORG =~ $slug ]] || { echo "::error::latch: invalid org" >&2; exit 1; }
+        [[ -z $INPUT_ENV || $INPUT_ENV =~ $slug ]] || { echo "::error::latch: invalid env" >&2; exit 1; }
+        [[ $INPUT_URL =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?/?$ ]] || { echo "::error::latch: url must be an https origin" >&2; exit 1; }
+        dest="$RUNNER_TEMP/latch-bin"
+        "$GITHUB_ACTION_PATH/install.sh" "$INPUT_VERSION" "$INPUT_DOWNLOAD_URL" "$GITHUB_ACTION_PATH/checksums.txt" "$dest"
+        echo "$dest" >> "$GITHUB_PATH"
+        {
+          echo "LATCH_ORG=$INPUT_ORG"
+          echo "LATCH_URL=${INPUT_URL%/}"
+          if [[ -n $INPUT_ENV ]]; then echo "LATCH_ENV=$INPUT_ENV"; fi
+        } >> "$GITHUB_ENV"
