@@ -19,7 +19,10 @@ inputs:
     required: false
     default: 0.1.0
   download-url:
-    description: Base URL of the release downloads (<base>/v<version>/latch_<version>_<os>_<arch>).
+    description: >-
+      Base https URL of the release downloads (<base>/v<version>/latch_<version>_<os>_<arch>), for a
+      mirror. The binary must still match the checksum pinned in this action, so a mirror can only
+      serve the same files.
     required: false
     default: https://github.com/iamdxcom/latch-action/releases/download
 runs:
@@ -33,12 +36,14 @@ runs:
         INPUT_URL: ${{ inputs.url }}
         INPUT_VERSION: ${{ inputs.version }}
         INPUT_DOWNLOAD_URL: ${{ inputs.download-url }}
+        LATCH_INSTALL_ALLOW_FILE: ""   # file:// downloads are for install.sh's own tests only
       run: |
         set -euo pipefail
         slug='^[a-z0-9][a-z0-9._-]{0,62}$'
         [[ $INPUT_ORG =~ $slug ]] || { echo "::error::latch: invalid org" >&2; exit 1; }
         [[ -z $INPUT_ENV || $INPUT_ENV =~ $slug ]] || { echo "::error::latch: invalid env" >&2; exit 1; }
         [[ $INPUT_URL =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?/?$ ]] || { echo "::error::latch: url must be an https origin" >&2; exit 1; }
+        [[ $INPUT_DOWNLOAD_URL =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~%/-]*)?$ ]] || { echo "::error::latch: download-url must be an https URL without credentials, query or fragment" >&2; exit 1; }
         dest="$RUNNER_TEMP/latch-bin"
         "$GITHUB_ACTION_PATH/install.sh" "$INPUT_VERSION" "$INPUT_DOWNLOAD_URL" "$GITHUB_ACTION_PATH/checksums.txt" "$dest"
         echo "$dest" >> "$GITHUB_PATH"

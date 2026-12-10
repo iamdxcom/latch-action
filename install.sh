@@ -4,7 +4,8 @@
 #
 #   install.sh <version> <download-base-url> <checksums-file> <dest-dir>
 #
-# The download base is https (file:// only for tests). Nothing is executed before the
+# The download base must be https. file:// is accepted only when LATCH_INSTALL_ALLOW_FILE=1,
+# which this script's own CI tests set and action.yml clears. Nothing is executed before the
 # checksum matches.
 set -euo pipefail
 
@@ -16,7 +17,12 @@ dest=$4
 fail() { echo "::error::latch install: $*" >&2; exit 1; }
 
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || fail "invalid version '$1'"
-[[ $base =~ ^(https://|file:///) ]] || fail "download URL must be https"
+proto='=https'
+if [[ $base == file:///* && ${LATCH_INSTALL_ALLOW_FILE:-} == 1 ]]; then
+  proto='=file'
+elif [[ $base != https://* ]]; then
+  fail "download URL must be https"
+fi
 
 case "${RUNNER_OS:-$(uname -s)}" in
   Linux) os=linux ;;
@@ -38,7 +44,7 @@ expected=$(awk -v n="$name" '$2 == n || $2 == "*"n { print $1 }' "$sums")
 
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
-curl --fail --silent --show-error --location --proto '=https,file' --tlsv1.2 --retry 3 \
+curl --fail --silent --show-error --location --proto "$proto" --proto-redir '=https' --tlsv1.2 --retry 3 \
   --output "$tmp" "$base/v$version/$name" || fail "download of $name failed"
 
 if command -v sha256sum >/dev/null; then
