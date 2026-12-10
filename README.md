@@ -38,6 +38,21 @@ git ls-remote https://github.com/iamdxcom/latch-action 'refs/tags/v0.1.0^{}'
 
 `v1` is kept as a moving major tag for convenience. It is not a recommendation.
 
+## Masks and redirects
+
+`latch run` registers every value it injects with the runner, using `::add-mask::` lines, so that
+the values are hidden in the job log. The runner only sees those lines if they reach the log.
+
+With the CLI this action pins today (v0.1.0), the mask lines go to **stdout**, mixed with the
+command's own output. Until a newer CLI is pinned:
+
+- Do not capture or redirect `latch run`'s stdout: no `OUT=$(latch run -- …)`, no `> file`, no
+  `| tee`. The captured data would contain the values, and the runner would not register the masks.
+- Redirect inside the command instead: `latch run -- sh -c './build.sh > out.json'`.
+
+Newer CLI versions write the mask lines to stderr, and this section will change when one is
+pinned here.
+
 ## Inputs
 
 | Input | Required | Default | Meaning |
