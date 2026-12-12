@@ -17,7 +17,7 @@ inputs:
   version:
     description: CLI version; must have checksums pinned in this action's checksums.txt.
     required: false
-    default: 0.1.0
+    default: 0.2.0
   download-url:
     description: >-
       Base https URL of the release downloads (<base>/v<version>/latch_<version>_<os>_<arch>), for a

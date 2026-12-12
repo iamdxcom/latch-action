@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@<commit-sha> # vX.Y.Z
         with:
           persist-credentials: false
-      - uses: iamdxcom/latch-action@<commit-sha> # v0.1.0
+      - uses: iamdxcom/latch-action@<commit-sha> # v0.2.0
         with:
           org: your-org
           env: production
@@ -26,14 +26,14 @@ jobs:
 ## Pin by commit SHA
 
 Pin this action, and every other action in a job with `id-token: write`, by **full commit SHA**,
-not by `@v1` or `@v0.1.0`. A tag can be moved to other code. A commit SHA cannot. Keep the
+not by `@v1` or `@v0.2.0`. A tag can be moved to other code. A commit SHA cannot. Keep the
 version in a trailing comment so update tools and reviewers can read it.
 
 This repository uses SHA-256 object IDs, so the commit SHA is 64 hex characters. To find the
 commit behind a release tag:
 
 ```bash
-git ls-remote https://github.com/iamdxcom/latch-action 'refs/tags/v0.1.0^{}'
+git ls-remote https://github.com/iamdxcom/latch-action 'refs/tags/v0.2.0^{}'
 ```
 
 `v1` is kept as a moving major tag for convenience. It is not a recommendation.
@@ -41,17 +41,28 @@ git ls-remote https://github.com/iamdxcom/latch-action 'refs/tags/v0.1.0^{}'
 ## Masks and redirects
 
 `latch run` registers every value it injects with the runner, using `::add-mask::` lines, so that
-the values are hidden in the job log. The runner only sees those lines if they reach the log.
+the values are hidden in the job log. The runner reads these lines from a step's stdout and stderr
+alike.
 
-With the CLI this action pins today (v0.1.0), the mask lines go to **stdout**, mixed with the
-command's own output. Until a newer CLI is pinned:
+The CLI this action pins (v0.2.0) writes them to **stderr**, so stdout carries only the command's
+own output:
 
-- Do not capture or redirect `latch run`'s stdout: no `OUT=$(latch run -- …)`, no `> file`, no
-  `| tee`. The captured data would contain the values, and the runner would not register the masks.
-- Redirect inside the command instead: `latch run -- sh -c './build.sh > out.json'`.
+- Capturing or redirecting stdout is safe: `OUT=$(latch run -- ./script.sh)`,
+  `latch run -- terraform output -json > out.json`, `latch run -- … | tee log`.
+- Leave `latch run`'s own stderr to the runner. In GitHub Actions it refuses to start, before
+  fetching anything, when its stderr goes to a file or a device such as `/dev/null`: the file would
+  hold the values, and the runner would not register the masks.
+- Never merge its stderr into captured output (`OUT=$(latch run -- … 2>&1)`): that captures the
+  mask lines, and with them the values.
+- To redirect the command's own stderr, do it inside: `latch run -- sh -c './build.sh 2> err.log'`.
 
-Newer CLI versions write the mask lines to stderr, and this section will change when one is
-pinned here.
+CLI v0.1.0 (this action before v0.2.0) wrote the mask lines to stdout. With it, do not capture or
+redirect `latch run`'s stdout.
+
+The GitHub OIDC token is requested with `audience` = the `url` input's origin
+(`https://latch.iamdx.com` by default). latch accepts only its own address as the audience, so a
+token sent anywhere else, for example after an earlier step rewrote `LATCH_URL` through
+`GITHUB_ENV`, is worthless at latch.
 
 ## Inputs
 
