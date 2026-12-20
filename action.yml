@@ -1,6 +1,7 @@
 name: latch
 description: >-
-  Installs the latch CLI (checksum pinned in this action) and points it at latch-platform.
+  Installs the latch CLI (checksum pinned in this action, and the release's signature once the
+  action carries latch's release key) and points it at latch-platform.
   It touches no secrets and requests no token: `latch run -- <command>` does that per step.
 inputs:
   org:
@@ -17,7 +18,7 @@ inputs:
   version:
     description: CLI version; must have checksums pinned in this action's checksums.txt.
     required: false
-    default: 0.3.1
+    default: 0.3.2
   download-url:
     description: >-
       Base https URL of the release downloads (<base>/v<version>/latch_<version>_<os>_<arch>), for a
@@ -53,7 +54,10 @@ runs:
         [[ $INPUT_URL =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?/?$ ]] || { echo "::error::latch: url must be an https origin" >&2; exit 1; }
         [[ $INPUT_DOWNLOAD_URL =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~%/-]*)?$ ]] || { echo "::error::latch: download-url must be an https URL without credentials, query or fragment" >&2; exit 1; }
         dest="$RUNNER_TEMP/latch-bin"
-        "$GITHUB_ACTION_PATH/install.sh" "$INPUT_VERSION" "$INPUT_DOWNLOAD_URL" "$GITHUB_ACTION_PATH/checksums.txt" "$dest"
+        # With latch's release key in the action, the release's signature is checked too.
+        key=""
+        if [[ -f $GITHUB_ACTION_PATH/release-key.pem ]]; then key="$GITHUB_ACTION_PATH/release-key.pem"; fi
+        "$GITHUB_ACTION_PATH/install.sh" "$INPUT_VERSION" "$INPUT_DOWNLOAD_URL" "$GITHUB_ACTION_PATH/checksums.txt" "$dest" "$key"
         echo "$dest" >> "$GITHUB_PATH"
         attestation="$RUNNER_TEMP/latch-attestation.json"
         {
