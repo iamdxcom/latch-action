@@ -16,11 +16,14 @@ jobs:
       - uses: actions/checkout@<commit-sha> # vX.Y.Z
         with:
           persist-credentials: false
-      - uses: iamdxcom/latch-action@<commit-sha> # v0.3.1
+      - uses: iamdxcom/latch-action@<commit-sha> # v0.3.2
         with:
           org: your-org
           env: production
-      - run: latch run -- ./deploy.sh
+      - run: |
+          exec 3>&2                 # the masks' own channel: required, see LATCH_MASK_FD below
+          export LATCH_MASK_FD=3
+          latch run -- ./deploy.sh
 ```
 
 > [!WARNING]
@@ -53,14 +56,14 @@ jobs:
 ## Pin by commit SHA
 
 Pin this action, and every other action in a job with `id-token: write`, by **full commit SHA**,
-not by `@v1` or `@v0.3.1`. A tag can be moved to other code. A commit SHA cannot. Keep the
+not by `@v1` or `@v0.3.2`. A tag can be moved to other code. A commit SHA cannot. Keep the
 version in a trailing comment so update tools and reviewers can read it.
 
 This repository uses SHA-256 object IDs, so the commit SHA is 64 hex characters. To find the
 commit behind a release tag:
 
 ```bash
-git ls-remote https://github.com/iamdxcom/latch-action 'refs/tags/v0.3.1^{}'
+git ls-remote https://github.com/iamdxcom/latch-action 'refs/tags/v0.3.2^{}'
 ```
 
 `v1` is kept as a moving major tag for convenience. It is not a recommendation.
@@ -71,7 +74,7 @@ git ls-remote https://github.com/iamdxcom/latch-action 'refs/tags/v0.3.1^{}'
 the values are hidden in the job log. The runner reads these lines from a step's stdout and stderr
 alike.
 
-The CLI this action pins (v0.3.1; since v0.2.0) writes them to **stderr**, so stdout carries only the command's
+The CLI this action pins (v0.3.2; since v0.2.0) writes them to **stderr**, so stdout carries only the command's
 own output:
 
 - Capturing or redirecting stdout is safe: `OUT=$(latch run -- ./script.sh)`,
@@ -88,9 +91,11 @@ redirect `latch run`'s stdout.
 
 ### A channel of its own for the masks: `LATCH_MASK_FD` (CLI v0.3.0 and later)
 
-With `LATCH_MASK_FD=<n>`, `latch run` writes the mask lines to file descriptor `n` instead of
-stderr, and closes it before the command starts. Then even `OUT=$(latch run -- … 2>&1)` and a
-pipe on stderr carry no mask.
+**Required in every step that runs `latch run`.** With `LATCH_MASK_FD=<n>`, `latch run` writes the
+mask lines to file descriptor `n` instead of stderr, and closes it before the command starts. Then
+even `OUT=$(latch run -- … 2>&1)` and a pipe on stderr carry no mask. Without it the masks go to
+stderr, and a `2>&1` anywhere around `latch run` carries every value in plain text (Mythos round
+3, O26). Every example in this README opens it.
 
 Open the descriptor at the top of the step, while the step's stderr still goes to the runner:
 
@@ -152,7 +157,10 @@ latch never sees the file, so this is recorded as the job's word, not as verifie
         with:
           org: your-org
           env: production
-      - run: latch run --artifact dist/app.tar.gz -- ./publish.sh dist/app.tar.gz
+      - run: |
+          exec 3>&2
+          export LATCH_MASK_FD=3
+          latch run --artifact dist/app.tar.gz -- ./publish.sh dist/app.tar.gz
       - uses: actions/upload-artifact@<commit-sha> # vX.Y.Z
         with:
           name: release-approval
@@ -163,8 +171,11 @@ latch never sees the file, so this is recorded as the job's word, not as verifie
 
 `latch verify` checks the attestation offline, against latch's root key built into the CLI.
 
-- **Strict:** `--sha` (the commit you deploy), `--env` (the Latch environment the approval opened)
-  and `--min-approvers` are required. Without them it exits 2.
+- **Strict:** `--sha` (the commit you deploy), `--project` and `--env` (the Latch project and
+  environment the approval opened), `--repository-id` (this repository's numeric ID, which survives
+  a rename; `--repo owner/name` also counts) and `--min-approvers` are required. Without them it
+  exits 2. `--project` and the repository are required from CLI v0.3.2 on: without them an attestation
+  from another repository of the same org would pass.
 - **Signed values only:** the project, environment, rule and quorum are compared with what every
   approver signed.
 
@@ -179,6 +190,7 @@ latch never sees the file, so this is recorded as the job's word, not as verifie
             --env production \
             --min-approvers 2 \
             --project app \
+            --repository-id "$GITHUB_REPOSITORY_ID" \
             --rule "app production release" \
             --file dist/app.tar.gz \
             latch-attestation.json
@@ -194,6 +206,10 @@ latch never sees the file, so this is recorded as the job's word, not as verifie
 
 - The CLI binary is installed only if its SHA-256 matches `checksums.txt`, which ships in this
   action at the commit you pin. Nothing is executed before that check.
+- Once the action carries `release-key.pem`, latch's release key: the release's `SHA256SUMS`
+  must be signed with it (`SHA256SUMS.sig`, checked with the runner's `openssl`), and must list
+  the same checksum this action pins. An unsigned or differently signed release is refused. The
+  key is an AWS KMS key only latch-platform's release workflow, from a `v*` tag, may sign with.
 - Downloads are https only, and redirects are https only too.
 - Inputs reach the shell through `env:`, never through `${{ }}` inside `run:`.
 - Only `LATCH_ORG`, `LATCH_URL`, `LATCH_ENV` and `LATCH_ATTESTATION_PATH` are written to
