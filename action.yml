@@ -17,7 +17,7 @@ inputs:
   version:
     description: CLI version; must have checksums pinned in this action's checksums.txt.
     required: false
-    default: 0.2.0
+    default: 0.3.0
   download-url:
     description: >-
       Base https URL of the release downloads (<base>/v<version>/latch_<version>_<os>_<arch>), for a
@@ -25,10 +25,18 @@ inputs:
       serve the same files.
     required: false
     default: https://github.com/iamdxcom/latch-action/releases/download
+outputs:
+  attestation-path:
+    description: >-
+      Where `latch run` writes the signed release approval (an in-toto attestation in a DSSE
+      envelope) when a step's values were given under one. The file exists only after such a
+      step; check it before a deploy with `latch verify`.
+    value: ${{ steps.install.outputs.attestation-path }}
 runs:
   using: composite
   steps:
     - name: Install latch
+      id: install
       shell: bash
       env:
         INPUT_ORG: ${{ inputs.org }}
@@ -47,8 +55,11 @@ runs:
         dest="$RUNNER_TEMP/latch-bin"
         "$GITHUB_ACTION_PATH/install.sh" "$INPUT_VERSION" "$INPUT_DOWNLOAD_URL" "$GITHUB_ACTION_PATH/checksums.txt" "$dest"
         echo "$dest" >> "$GITHUB_PATH"
+        attestation="$RUNNER_TEMP/latch-attestation.json"
         {
           echo "LATCH_ORG=$INPUT_ORG"
           echo "LATCH_URL=${INPUT_URL%/}"
           if [[ -n $INPUT_ENV ]]; then echo "LATCH_ENV=$INPUT_ENV"; fi
+          echo "LATCH_ATTESTATION_PATH=$attestation"
         } >> "$GITHUB_ENV"
+        echo "attestation-path=$attestation" >> "$GITHUB_OUTPUT"
