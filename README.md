@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@<commit-sha> # vX.Y.Z
         with:
           persist-credentials: false
-      - uses: iamdxcom/latch-action@<commit-sha> # v0.3.0
+      - uses: iamdxcom/latch-action@<commit-sha> # v0.3.1
         with:
           org: your-org
           env: production
@@ -53,14 +53,14 @@ jobs:
 ## Pin by commit SHA
 
 Pin this action, and every other action in a job with `id-token: write`, by **full commit SHA**,
-not by `@v1` or `@v0.3.0`. A tag can be moved to other code. A commit SHA cannot. Keep the
+not by `@v1` or `@v0.3.1`. A tag can be moved to other code. A commit SHA cannot. Keep the
 version in a trailing comment so update tools and reviewers can read it.
 
 This repository uses SHA-256 object IDs, so the commit SHA is 64 hex characters. To find the
 commit behind a release tag:
 
 ```bash
-git ls-remote https://github.com/iamdxcom/latch-action 'refs/tags/v0.3.0^{}'
+git ls-remote https://github.com/iamdxcom/latch-action 'refs/tags/v0.3.1^{}'
 ```
 
 `v1` is kept as a moving major tag for convenience. It is not a recommendation.
@@ -71,7 +71,7 @@ git ls-remote https://github.com/iamdxcom/latch-action 'refs/tags/v0.3.0^{}'
 the values are hidden in the job log. The runner reads these lines from a step's stdout and stderr
 alike.
 
-The CLI this action pins (v0.3.0; since v0.2.0) writes them to **stderr**, so stdout carries only the command's
+The CLI this action pins (v0.3.1; since v0.2.0) writes them to **stderr**, so stdout carries only the command's
 own output:
 
 - Capturing or redirecting stdout is safe: `OUT=$(latch run -- ./script.sh)`,

@@ -1,9 +1,9 @@
 # SHA-256 of the latch CLI binaries this version of the action will install, in sha256sum
 # format. Filled from a release's SHA256SUMS by scripts/pin-action.sh; until a release is
 # pinned here, the action refuses to install anything.
-a662bf189590523c7ee4ad11f590e9e7a83773181e87a793b8cbe6c185af1212  latch_0.3.0_darwin_amd64
-8ca7d43670e55678bf8042a2f8a8a9bc7b44dcc7d22ca48e20ecd352e63bcdea  latch_0.3.0_darwin_arm64
-6a02d9f940bc8251274ce077f73005491ace22b1df183aeaba92a71b5c549c67  latch_0.3.0_linux_amd64
-57cbe0de94a042d607f63fa62c41cc107fb0726219b10389376d6f9fcb173a5a  latch_0.3.0_linux_arm64
-c4567ef0da5b66f605b836d10a4601f8813567a744f65ff53c60368abbaeb771  latch_0.3.0_windows_amd64.exe
-65cfc3c9e8dccfd88f702f648339d4e609d440ab70f73fc71d6ea6fd5d3579c4  latch_0.3.0_windows_arm64.exe
+fd3de89cd399e96a7d6af13af3abce59ede017b1d9ba98eddbeacf13b73088c7  latch_0.3.1_darwin_amd64
+ed559b49a5c0710c6e73caedcffdb63218791e11c7328c190b8085b046f17c29  latch_0.3.1_darwin_arm64
+b3d0d2940df41e5b35ddc2c1274248413d26893fa08d9fa55f6a641d89df4a4a  latch_0.3.1_linux_amd64
+daf3fd34448ddb95d275974356eeefc518eb78e22960ece45f5b74d998fcf92d  latch_0.3.1_linux_arm64
+6b24f0f22b83ec72373948a235fc52a1168bd3c5ce739e462e7616a2300a0f9e  latch_0.3.1_windows_amd64.exe
+d14fbf27ac3637b07fbdb8338972cc4768b41b9d9b4ba7a8766641aa41a0308d  latch_0.3.1_windows_arm64.exe
